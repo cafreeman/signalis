@@ -1,222 +1,58 @@
-# Core Concepts
+# Core concepts
 
-Understanding how Signalis works under the hood will help you write more effective reactive code.
+## The graph
 
-## The Push-Pull Model
+Signalis keeps a graph of three kinds of node:
 
-Signalis uses a **push-pull model** for reactivity:
+- **Signals** are writable values, the sources of the graph.
+- **Derived values** are lazy, cached computations of other nodes.
+- **Reactions** are side effects at the leaves. [`createEffect`](/api/core/functions/createEffect) and [`when`](/api/core/functions/when) are built on them.
 
-### Push Phase (Notifications)
+Whenever a derived or an effect runs, every signal and derived it reads becomes one of its _sources_. This is automatic and is redone on every run, so a computation only depends on what it read most recently:
 
-When a signal changes:
+```ts
+const useNickname = createSignal(true);
+const nickname = createSignal('Ada');
+const fullName = createSignal('Ada Lovelace');
 
-1. The signal notifies its observers that they're potentially stale
-2. Observers propagate this "dirty" notification to their observers
-3. No computations actually run yet
-
-### Pull Phase (Evaluation)
-
-When you access a value:
-
-1. The value checks if it needs to recompute
-2. If needed, it pulls fresh values from its dependencies
-3. The computation runs and returns the result
-
-This model is powerful because:
-
-- **Lazy**: No work is done until someone actually needs the value
-- **Efficient**: Multiple changes to a signal only cause one recomputation
-- **Predictable**: You control when computations happen by controlling when you read values
-
-## Lazy Evaluation
-
-One of Signalis' core principles is **lazy evaluation**. Derived values don't recompute just because a dependency changed—they only recompute when accessed.
-
-```typescript
-const count = createSignal(0);
-const doubled = createDerived(() => count.value * 2);
-
-count.value = 1; // doubled doesn't recompute yet
-count.value = 2; // still not recomputed
-count.value = 3; // still waiting...
-
-doubled.value; // NOW it computes: 6 (only once, despite 3 changes!)
+// Depends on `nickname` while `useNickname` is true, and on `fullName` otherwise
+const label = createDerived(() => (useNickname.value ? nickname.value : fullName.value));
 ```
 
-To observe this behavior, you can use an effect:
+## Push, then pull
 
-```typescript
-const count = createSignal(0);
-let computeCount = 0;
+Updates move through the graph in two phases.
 
-const doubled = createDerived(() => {
-  computeCount++; // Track computation (don't do this in real code!)
-  return count.value * 2;
-});
+1. **Push.** Writing a signal marks the nodes that read it as _dirty_, and the nodes below those as _stale_ ("a source might have changed"). No user code runs during this step, and each edge is only walked once per update.
+2. **Pull.** A derived recomputes when something reads it. A stale derived first checks its sources, in order, and recomputes only if one of them actually produced a new value. If none did, it keeps its cached value and nothing below it re-runs.
 
-// Effect to log when derived is accessed
-createEffect(() => {
-  console.log(`Doubled: ${doubled.value}, Computed ${computeCount} times`);
-});
+Effects are the exception to laziness: once the write that dirtied them has finished propagating, they are checked and re-run, which is what pulls fresh values through the deriveds they read.
 
-count.value = 1; // Logs: "Doubled: 2, Computed 1 times"
-count.value = 2; // Logs: "Doubled: 4, Computed 2 times"
-// Each change triggers the effect, which reads doubled.value
-```
+Two consequences are worth knowing:
 
-This prevents unnecessary work when:
+- A derived that nothing reads costs nothing, however often its sources change.
+- A derived that recomputes to the same value (compared with `===`) does not re-run its effects.
 
-- Multiple signals change before a derived value is read
-- A derived value isn't currently being used
-- A change doesn't actually affect the final result
+## Equality
 
-## Automatic Dependency Tracking
+A signal ignores a write when the new value is `===` the current one. [`createSignal`](/api/core/functions/createSignal) takes a custom `isEqual` function, or `false` to notify on every write. Objects are compared by reference by default, so write a new object, or use a [store](/api/core/functions/createStore), to change one.
 
-Signalis automatically tracks which signals and derived values each computation depends on:
+## Batching
 
-```typescript
-const firstName = createSignal('Jane');
-const lastName = createSignal('Doe');
-const useMiddleName = createSignal(false);
-const middleName = createSignal('James');
+By default each write runs its effects immediately. Inside [`batch`](/api/core/functions/batch), effects are held back until the outermost batch ends, so none of them sees a half-applied set of writes, and each runs once. Reading a derived inside a batch always reflects the writes made so far. The order in which effects run after a batch is unspecified.
 
-const fullName = createDerived(() => {
-  if (useMiddleName.value) {
-    return `${firstName.value} ${middleName.value} ${lastName.value}`;
-  }
-  return `${firstName.value} ${lastName.value}`;
-});
+## Untracked reads
 
-fullName.value; // Depends on: useMiddleName, firstName, lastName
-// NOT dependent on middleName (wasn't read in this execution)
+[`untrack`](/api/core/functions/untrack) runs a function without subscribing the current computation to anything it reads. Use it to read a value you need but don't want to react to.
 
-useMiddleName.value = true;
-fullName.value; // Now depends on: useMiddleName, firstName, middleName, lastName
-// Dependencies are tracked in the order they're accessed
-```
+## Cleanup and disposal
 
-Dependencies are **dynamic**—they change based on which values are actually accessed during computation.
+An effect can return a cleanup function. It runs when the effect is disposed, and the function [`createEffect`](/api/core/functions/createEffect) returns is the disposer. Disposing twice is safe. A derived has a `dispose()` too, but it is rarely needed: a derived with no readers holds nothing, and one that is read again after disposal simply resubscribes.
 
-## Smart Recomputation
+## Stores
 
-Derived values use a smart heuristic to minimize unnecessary recomputation:
+A [store](/api/core/functions/createStore) wraps a plain object or array in a proxy with one signal per property, created lazily when a property is first read. Nested objects are wrapped as you reach them. Stores can't be assigned to directly; [`update`](/api/core/functions/update) hands you a draft you can mutate freely, and batches all the writes.
 
-```typescript
-const count = createSignal(1);
-const isOdd = createDerived(() => count.value % 2 !== 0);
-const oddOrEven = createDerived(() => (isOdd.value ? 'odd' : 'even'));
+## Resources
 
-oddOrEven.value; // 'odd'
-
-count.value = 3; // Another odd number
-
-oddOrEven.value; // Still 'odd', but did isOdd recompute?
-```
-
-Here's what happens:
-
-1. `oddOrEven` is marked as potentially stale
-2. When accessed, it checks if `isOdd` actually changed
-3. `isOdd` recomputes and gets `true` again (same as before)
-4. `isOdd` tells `oddOrEven` "I didn't actually change"
-5. `oddOrEven` skips recomputing and returns cached `'odd'`
-
-This works recursively through chains of derived values!
-
-## Effects Are Eager
-
-Unlike derived values, **effects run immediately**:
-
-```typescript
-const count = createSignal(0);
-
-createEffect(() => {
-  console.log(`Count is ${count.value}`);
-});
-// Immediately logs: "Count is 0"
-
-count.value = 1;
-// Immediately logs: "Count is 1"
-```
-
-This makes sense because:
-
-- Effects perform side effects (logging, DOM updates, API calls)
-- Side effects need to happen at specific times, not lazily
-- You can't "pull" a side effect—it must be pushed
-
-## When to Use Each Primitive
-
-### Use Signals When:
-
-- You have a value that changes over time
-- You need both read and write access
-- The value is the source of truth
-
-### Use Derived When:
-
-- You need a computed value based on other reactive values
-- The computation is pure (no side effects)
-- You want automatic caching and smart recomputation
-
-### Use Effects When:
-
-- You need to perform side effects (DOM updates, logging, API calls)
-- You want to react to changes eagerly
-- You need to sync reactive state with non-reactive systems
-
-### Use Resources When:
-
-- You're working with async data (HTTP requests, database queries)
-- You need loading and error states
-- You want automatic refetching based on signal changes
-
-### Use Stores When:
-
-- You have deeply nested state
-- You want fine-grained reactivity at the property level
-- Calling `.value` everywhere becomes cumbersome
-
-## Decision Tree
-
-```
-Do you need to perform side effects (DOM updates, logging, API calls)?
-├─ Yes → Use Effect
-└─ No (you need a value)
-   ├─ Do you need async data (loading/error states)?
-   │  └─ Yes → Use Resource
-   └─ No (synchronous value)
-      ├─ Is it computed from other reactive values?
-      │  ├─ Yes → Use Derived
-      │  └─ No (it's mutable state)
-      │     ├─ Is it deeply nested object/array state?
-      │     │  ├─ Yes → Use Store (fine-grained reactivity)
-      │     │  └─ No → Use Signal
-      └─ Static value → Use a regular constant
-```
-
-## Memory Management
-
-Signalis automatically manages subscriptions:
-
-- When a derived value or effect is disposed, it unsubscribes from its dependencies
-- When a signal has no observers, it doesn't maintain any subscription overhead
-- Effects return a disposal function for manual cleanup
-
-```typescript
-const count = createSignal(0);
-
-const dispose = createEffect(() => {
-  console.log(count.value);
-});
-
-// Later, when you no longer need the effect:
-dispose();
-```
-
-## Next Steps
-
-- [Signals API](/core/signals) - Deep dive into signals
-- [Derived API](/core/derived) - Learn about computed values
-- [Effects API](/core/effects) - Master side effects
-- [Examples](/examples/stopwatch) - See concepts in action
+A [resource](/api/core/functions/createResource) wraps a promise-returning function and exposes `loading`, `error`, and the latest value as signals. With a source, it refetches whenever the source changes. The previous value stays available while the next one loads.

@@ -1,105 +1,27 @@
-# Quick Start
+# Quick start
 
-Let's build a simple counter application to see Signalis in action. We'll show both vanilla JavaScript and React versions.
+## Signals, derived values, and effects
 
-## Vanilla JavaScript Counter
+A **signal** holds a value, a **derived** value is computed from other values, and an **effect** runs a side effect whenever the values it read change. Nothing is subscribed by hand: reading `.value` inside a derived or an effect is what links them.
 
-```typescript
-import { createSignal, createDerived, createEffect } from '@signalis/core';
+<<< @/snippets/counter.ts
 
-// Create a signal to hold the count
-const count = createSignal(0);
+## Batching writes
 
-// Create a derived value that doubles the count
-const doubled = createDerived(() => count.value * 2);
+Each write runs the effects that depend on it. Wrap several writes in [`batch`](/api/core/functions/batch) to run those effects once, after all of them.
 
-// Create an effect that logs whenever count or doubled changes
-createEffect(() => {
-  console.log(`Count: ${count.value}, Doubled: ${doubled.value}`);
-});
-// Immediately logs: "Count: 0, Doubled: 0"
+<<< @/snippets/batching.ts
 
-// Update the count
-count.value = 5;
-// Logs: "Count: 5, Doubled: 10"
+## Stores for nested state
 
-count.value = 10;
-// Logs: "Count: 10, Doubled: 20"
-```
+For objects and arrays, [`createStore`](/api/core/functions/createStore) tracks each property separately, so changing one field only re-runs what read that field. There is no `.value`; read properties directly, and change them with [`update`](/api/core/functions/update).
 
-### What's Happening?
+<<< @/snippets/todos.ts
 
-1. **Signal Creation**: `createSignal(0)` creates a reactive value initialized to 0
-2. **Derived Value**: `createDerived()` creates a computed value that automatically updates when `count` changes
-3. **Effect**: `createEffect()` runs immediately and re-runs whenever any signal it reads changes
-4. **Reactivity**: When we update `count.value`, the effect automatically re-runs with the new values
+## React
 
-## React Counter
+Wrap a component with [`reactor`](/api/react/functions/reactor), and it re-renders when the signals it read while rendering change.
 
-```tsx
-import { useSignal, reactor } from '@signalis/react';
+<<< @/snippets/react-counter.tsx
 
-const Counter = () => {
-  // useSignal creates a signal that persists across renders
-  const count = useSignal(0);
-
-  return (
-    <div>
-      <p>Count: {count.value}</p>
-      <button onClick={() => count.value++}>Increment</button>
-      <button onClick={() => count.value--}>Decrement</button>
-    </div>
-  );
-};
-
-// Wrap with reactor to enable automatic re-rendering
-export default reactor(Counter);
-```
-
-### What's Happening?
-
-1. **Signal Creation**: `useSignal` creates a component-scoped signal that persists across renders
-2. **Reading Values**: When we read `count.value` in JSX, the `reactor` HOC tracks the dependency
-3. **Updating Values**: Clicking buttons updates the signal value
-4. **Automatic Re-render**: The `reactor` HOC detects signal changes and re-renders the component
-
-## Adding Derived Values
-
-Let's enhance our counter with derived state:
-
-```tsx
-import { useSignal, useDerived, reactor } from '@signalis/react';
-
-const Counter = () => {
-  const count = useSignal(0);
-  const doubled = useDerived(() => count.value * 2);
-  const isEven = useDerived(() => count.value % 2 === 0);
-
-  return (
-    <div>
-      <p>Count: {count.value}</p>
-      <p>Doubled: {doubled.value}</p>
-      <p>The count is {isEven.value ? 'even' : 'odd'}</p>
-      <button onClick={() => count.value++}>Increment</button>
-      <button onClick={() => count.value--}>Decrement</button>
-    </div>
-  );
-};
-
-export default reactor(Counter);
-```
-
-## Key Takeaways
-
-- **Signals** store reactive values that can be read and written
-- **Derived** values automatically recompute based on signals
-- **Effects** run side effects in response to signal changes
-- In React, wrap components with **`reactor`** to enable automatic re-rendering
-- Use **`useSignal`** and **`useDerived`** hooks for React component state
-
-## Next Steps
-
-- [Learn Core Concepts](/guide/core-concepts) - Understand the push-pull model
-- [Explore Core API](/core/) - Deep dive into signals, derived, and effects
-- [React Integration](/react/) - Learn about React hooks and patterns
-- [View Examples](/examples/stopwatch) - See more complete examples
+Continue with [core concepts](/guide/core-concepts), or see complete [examples](/examples/).
