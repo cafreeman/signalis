@@ -7,6 +7,7 @@ import {
   getRunningComputation,
   markDependency,
   markUpdates,
+  nextRunId,
   type NOTCLEAN,
   runReactions,
   setContextIndex,
@@ -87,6 +88,20 @@ export class Derived<T> {
    */
   _observers: Array<ReactiveFunction> | null = null;
 
+  /**
+   * The id of the last computation run that read this derived (see `markDependency`).
+   *
+   * @internal
+   */
+  _readStamp = 0;
+
+  /**
+   * The id of this derived's current or most recent run (see `markDependency`).
+   *
+   * @internal
+   */
+  _runId = 0;
+
   constructor(fn: () => T, label?: string) {
     this._computeFn = fn;
     this._label = label ?? '';
@@ -140,6 +155,7 @@ export class Derived<T> {
     setCurrentContext(null);
     setContextIndex(0);
     setRunningComputation(this);
+    this._runId = nextRunId();
 
     let result: T | undefined;
     let error: unknown;

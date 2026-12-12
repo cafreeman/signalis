@@ -400,4 +400,50 @@ describe('Effect', () => {
       'fx2:13',
     ]);
   });
+  describe('effects spec', () => {
+    test('an effect that reads one signal three times runs once per write, with the new value', () => {
+      const s = createSignal(1);
+      const seen: Array<number> = [];
+      createEffect(() => {
+        seen.push(s.value + s.value + s.value);
+      });
+
+      s.value = 2;
+
+      expect(seen).toEqual([3, 6]);
+    });
+
+    test('an effect that reads a signal directly and through a derived runs once per write', () => {
+      const s = createSignal(1);
+      const doubled = createDerived(() => s.value * 2);
+      const spy = vi.fn(() => {
+        s.value;
+        doubled.value;
+      });
+      createEffect(spy);
+
+      s.value = 2;
+
+      expect(spy).toHaveBeenCalledTimes(2);
+    });
+
+    test('two effects on one signal each run once per write, in an unspecified order', () => {
+      const s = createSignal(1);
+      const runs: Array<string> = [];
+      createEffect(() => {
+        s.value;
+        runs.push('a');
+      });
+      createEffect(() => {
+        s.value;
+        runs.push('b');
+      });
+      runs.length = 0;
+
+      s.value = 2;
+
+      // The order isn't specified, so compare them sorted
+      expect(runs.toSorted()).toEqual(['a', 'b']);
+    });
+  });
 });

@@ -5,6 +5,7 @@ import {
   getContextIndex,
   getCurrentContext,
   getRunningComputation,
+  nextRunId,
   type NOTCLEAN,
   runReactions,
   scheduleReaction,
@@ -34,6 +35,13 @@ export class Reaction {
    * @internal
    */
   _sources: Array<ReactiveValue> | null = null;
+
+  /**
+   * The id of this reaction's current or most recent run (see `markDependency`).
+   *
+   * @internal
+   */
+  _runId = 0;
 
   private _fn: () => void | (() => void);
 
@@ -85,6 +93,7 @@ export class Reaction {
     setCurrentContext(null);
     setContextIndex(0);
     setRunningComputation(this);
+    this._runId = nextRunId();
 
     try {
       const cleanupFn = trapFn();
@@ -159,6 +168,7 @@ export class Reaction {
     setCurrentContext(null);
     setContextIndex(0);
     setRunningComputation(this);
+    this._runId = nextRunId();
 
     try {
       if (this._initialized) {
