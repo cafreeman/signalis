@@ -61,3 +61,33 @@ If Decision 2 is rejected, revert its slot bookkeeping and slot-specific asserti
 ## Migration Plan
 
 No API change. Ship as a `patch` changeset for `@signalis/core` describing only retained work: common-case read deduplication, plus constant-time removal only if Decision 2 survives its gate. The release wording must not promise deduplication across nested reads that overwrite the source stamp. Each retained decision lands as its own commit, so either can be reverted alone. Delete the known-issues file only after every case in it has been fixed and promoted; rejecting Decision 2 leaves its case open.
+
+## Measurements and decisions (implementation)
+
+Measured on a 4-core Linux container, Node 22.23. Two harnesses, both interleaving variants in separate processes and comparing means of per-process medians with Welch's t (|t| > 2.9 counts as meaningful):
+
+- `pnpm bench --framework signalis` (the official six scenarios), 5 interleaved rounds of 10 samples per variant.
+- A 21-scenario micro suite (scratch script, not committed): hot read path, untracked reads, 100-source computations, wide fan-out, deep chains (50 and 1,000), diamonds, repeated reads (3x, a 1,000-item loop, direct plus derived, nested), conditional dependencies on sources with 1, 100 and 3,000 observers, branch switching, effect churn (with and without a 1,000-observer source), derived create/dispose, node allocation, whole-graph creation and batched writes. 10 rounds per variant, 20 to 30 rounds for the noisy creation scenarios. An A/A run of the baseline against itself showed no scenario outside the spread.
+
+### Decision 1 (read stamp): retained, with one change
+
+The first version followed Decision 1 literally: a global current run id, saved and restored around every run. It regressed the deep chain by 15 to 21%, wide fan-out by 7% and the single-signal hot path by 7%. Two changes removed every regression:
+
+- The stamp is checked after the index comparison, not before it. A read that matches the previous run's source at the current index is recorded without consulting the stamp; only a read that would start a new context checks it first. This still avoids the failure mode above (a repeated read never starts a context), and when the previous run already held a duplicate, advancing past it keeps the sources exactly as they were.
+- The run id lives on the computation (`_runId`), not in global state. Restoring the running computation after a nested run restores its id too, so runs save and restore nothing extra. This costs one number per computation in addition to the stamp per source.
+
+With both, no micro or official scenario regresses; repeated-read scenarios are 11 to 43% faster and untracked reads 35% faster.
+
+### Reconciliation: an additional, measured improvement
+
+While tuning Decision 2, splitting `reconcileSources` into a small inlinable check plus out-of-line relink and drop paths, and shrinking `_sources` with `pop` instead of assigning `length`, measured faster on its own: 19 to 31% on conditional-dependency and branch-switching scenarios, 7 to 14% on diamonds, batches and the hot path, and 2 to 10% on the official scenarios, with no regression. It landed as its own commit.
+
+### Decision 2 (back-indexed slots): rejected
+
+Slot arrays made dropping a dependency on a 3,000-observer source about 10x faster (19.6 ms to 1.9 ms) and effect churn on a 1,000-observer source 7x faster, and they passed every invariant test. They failed the gate against the same build without slots:
+
+- Deep chain of 1,000 deriveds: 14 to 25% slower, in every run, even though that path never touches a slot. A chain of 50 showed no difference, and declaring the slot fields without allocating the arrays showed no difference, so the cost is the extra per-edge memory on large graphs. Pre-sizing the slot arrays made it worse (holey arrays).
+- Branch switching across ten effects: 12 to 15% slower (the extra writes per relinked edge).
+- Official `large web app` and `deep`: 9 to 20% slower than the build without slots (high variance, not significant on their own).
+
+So the slot bookkeeping is reverted. The unlink case stays an expected failure in `packages/core/tests/known-issues.spec.ts`, and the changeset does not claim constant-time removal. The edge-consistency tests in `packages/core/tests/edges.spec.ts` stay as general guards; their slot checks are inactive because no slot arrays exist. A future attempt would need a representation that adds no per-edge memory to computations with few observers, for example back-indices only on sources whose observer count crosses a threshold.
