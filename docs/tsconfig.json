@@ -1,0 +1,20 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["DOM", "DOM.Iterable", "ESNext"],
+    "jsx": "react-jsx",
+    "skipLibCheck": true,
+    "paths": {
+      "@signalis/core": ["../packages/core/src/index.ts"],
+      "@signalis/react": ["../packages/react/src/index.ts"]
+    }
+  },
+  "include": [
+    "env.d.ts",
+    ".vitepress/**/*.ts",
+    "api-entry/**/*.ts",
+    "snippets/**/*.ts",
+    "snippets/**/*.tsx"
+  ]
+}

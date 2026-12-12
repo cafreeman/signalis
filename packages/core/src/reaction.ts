@@ -20,6 +20,15 @@ import { hasInvalidatedSource, reconcileSources, unlinkObservers } from './utils
 
 const ReactionTag = Symbol('Reaction');
 
+/**
+ * The low-level building block under {@link createEffect} and {@link when}: a side effect at the
+ * leaves of the reactive graph. Most code should use those instead; framework bindings use
+ * `Reaction` directly.
+ *
+ * @remarks
+ * Its sources are whatever is read inside `trap`. When one changes, the reaction is scheduled and
+ * runs the function it was constructed with.
+ */
 // Reaction
 //
 // A side effect at the leaves of the graph. Its sources are whatever is read inside `trap` (or,
@@ -48,6 +57,7 @@ export class Reaction {
    */
   status: STATUS = CLEAN;
 
+  /** Whether {@link Reaction.dispose} has been called. */
   isDisposed = false;
 
   /**
@@ -74,6 +84,10 @@ export class Reaction {
     }
   }
 
+  /**
+   * Run `trapFn`, subscribing this reaction to every signal and derived it reads, and replacing the
+   * subscriptions from the previous run. Returns whatever `trapFn` returns.
+   */
   trap(trapFn: () => void | (() => void)) {
     if (this.isDisposed) {
       return;
@@ -230,7 +244,7 @@ export class Reaction {
   }
 
   /**
-   * @internal
+   * Unsubscribe from every source and run the cleanup function, if any. Safe to call twice.
    */
   dispose() {
     // A second dispose must not unlink again or run the cleanup again
@@ -249,6 +263,11 @@ export class Reaction {
   }
 }
 
+/**
+ * Type guard that returns `true` when `v` is a {@link Reaction}.
+ *
+ * @param v - The value to check.
+ */
 export function isReaction(v: any): v is Reaction {
   return v.type === ReactionTag;
 }

@@ -7,5 +7,5 @@ export { createResource, type Resource, type ResourceWithSource } from './resour
 export { createStore } from './store.js';
 export { untrack } from './untrack.js';
 export { update } from './update.js';
-export { when } from './when.js';
+export { when, type WhenOptions } from './when.js';
 export { setErrorHandler, type ErrorHandler, type ErrorInfo, type ErrorSource } from './error.js';

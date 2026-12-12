@@ -8,13 +8,13 @@
     "bench": "pnpm --filter @signalis/core build && node --import tsx src/bench.ts"
   },
   "devDependencies": {
-    "@preact/signals-core": "^1.14.4",
+    "@preact/signals-core": "^1.15.0",
     "@signalis/core": "workspace:*",
-    "@solidjs/signals": "^2.0.0-rc.0",
+    "@solidjs/signals": "^2.0.5",
     "@types/node": "^24.1.0",
-    "@vue/reactivity": "^3.5.44",
+    "@vue/reactivity": "^3.5.47",
     "alien-signals": "^3.2.1",
-    "signal-polyfill": "^0.2.2",
+    "signal-polyfill": "^0.2.3",
     "smol-toml": "^1.9.1",
     "tsx": "^4.23.15"
   }

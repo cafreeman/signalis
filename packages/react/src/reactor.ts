@@ -72,6 +72,29 @@ function createProxyComponent<T>(component: FunctionComponent<T>) {
   return proxyComponent;
 }
 
+/**
+ * Make a function component reactive: it re-renders whenever a signal, derived, or store it read
+ * during render changes.
+ *
+ * Wrap each component once, at the point you define it. The wrapper is cached, so wrapping the same
+ * component twice returns the same component. Reads made while rendering are collected and only
+ * applied once the render commits, so renders React abandons (Suspense, concurrent rendering)
+ * leave no subscriptions behind.
+ *
+ * @example
+ * ```tsx
+ * import { createSignal, reactor } from '@signalis/react';
+ *
+ * const count = createSignal(0);
+ *
+ * export const Counter = reactor(function Counter() {
+ *   return <button onClick={() => count.value++}>{count.value}</button>;
+ * });
+ * ```
+ *
+ * @param component - The function component to wrap.
+ * @returns A component that re-renders when the signals it read change.
+ */
 export function reactor<T extends {}>(component: FunctionComponent<T>) {
   const proxyComponent = ProxyStore.get(component);
 

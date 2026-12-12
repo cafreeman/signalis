@@ -14,7 +14,7 @@ Canonical guidance for AI agents (and human contributors) working in this reposi
 - `packages/core` → `@signalis/core`: the reactivity engine (signals, derived, effects, reactions, resources, stores).
 - `packages/react` → `@signalis/react`: React bindings; **re-exports all of `@signalis/core`**, so core's public API surface is also react's.
 - `packages/bench` → `@signalis/bench`: private cross-framework benchmark harness (never published; ignored by changesets). See its README.
-- `docs/`: VitePress site (deployed via GitHub Pages).
+- `docs/`: VitePress site (deployed via GitHub Pages). The API reference under `docs/api/` is **generated** (git-ignored) from the TSDoc comments in `packages/*/src` by TypeDoc; the guide pages are handwritten and their code samples live in `docs/snippets/`, where they are type-checked.
 
 Toolchain: pnpm (pinned via `packageManager` in the root package.json and `mise.toml`), Node (pinned via `mise.toml`, engines requires >= 22.12). Local secrets belong in `mise.local.toml` (gitignored), never in `mise.toml`.
 
@@ -30,7 +30,9 @@ pnpm test           # vitest, all packages
 pnpm build          # vite build + type declarations, all packages
 pnpm clean          # remove dist directories
 pnpm bench          # cross-framework benchmarks (see packages/bench/README.md)
-pnpm docs:dev       # VitePress docs dev server
+pnpm docs:api       # regenerate the API reference from doc comments
+pnpm docs:dev       # VitePress docs dev server (regenerates the API reference first)
+pnpm docs:build     # production docs build
 ```
 
 Before declaring any change finished, all of these must pass:
@@ -42,6 +44,10 @@ pnpm build
 pnpm -r exec tsc --noEmit
 node_modules/.bin/prettier --check .
 ```
+
+## Documentation
+
+Document public API with TSDoc comments next to the code (a summary, `@param`/`@returns`, and an `@example`): that is the API reference. Don't hand-write API pages. When you change a public signature or behavior, update its doc comment, and any guide page or `docs/snippets/` file that describes it. Mark internals `@internal` so they stay out of the reference.
 
 ## Planning larger changes (OpenSpec)
 

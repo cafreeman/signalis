@@ -50,6 +50,29 @@ const handler: ProxyHandler<StoreNode> = {
   },
 };
 
+/**
+ * Change a store (see {@link createStore}) by mutating a draft of it. All the writes in `recipe`
+ * are batched, so effects see the finished result rather than each step.
+ *
+ * Stores can't be assigned to directly; `update` is the only way to change one. Assigning,
+ * deleting, and array methods like `push` all work on the draft. Does nothing for a value that
+ * isn't a plain object or array.
+ *
+ * @example
+ * ```ts
+ * const store = createStore({ count: 0, todos: [{ text: 'write docs', done: false }] });
+ *
+ * update(store, (draft) => {
+ *   draft.count++;
+ *   draft.todos[0].done = true;
+ *   draft.todos.push({ text: 'ship', done: false });
+ * });
+ * ```
+ *
+ * @param base - The store to change.
+ * @param recipe - Receives a draft of `base` and mutates it.
+ * @returns `base`, for chaining.
+ */
 export function update<T extends object>(base: T, recipe: (draft: T) => void): T {
   if (isWrappable(base)) {
     let proxy: StoreNode | undefined;

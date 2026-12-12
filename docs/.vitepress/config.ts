@@ -1,71 +1,83 @@
-import { defineConfig } from 'vitepress';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, type DefaultTheme } from 'vitepress';
 import llmsPlugin, { copyOrDownloadAsMarkdownButtons } from 'vitepress-plugin-llms';
+
+// The API reference is generated from the source's doc comments by TypeDoc (`pnpm docs:api`), and
+// it also writes the sidebar for it. Reading it here keeps the sidebar in step with the code.
+type SidebarItem = DefaultTheme.SidebarItem;
+
+function apiSidebar(): SidebarItem[] {
+  const file = fileURLToPath(new URL('../api/typedoc-sidebar.json', import.meta.url));
+  let modules: SidebarItem[];
+  try {
+    modules = JSON.parse(readFileSync(file, 'utf8')) as SidebarItem[];
+  } catch {
+    throw new Error('docs/api is missing. Generate it first with `pnpm docs:api`.');
+  }
+
+  // TypeDoc links straight to its `.md` files; the site uses clean URLs
+  const clean = (items: SidebarItem[]): SidebarItem[] =>
+    items.map((item) => ({
+      ...item,
+      ...(item.link ? { link: item.link.replace(/\.md$/, '') } : {}),
+      ...(item.items ? { items: clean(item.items) } : {}),
+    }));
+
+  return [
+    { text: 'Overview', link: '/api/' },
+    ...clean(modules).map((module) => ({
+      ...module,
+      text: module.text === 'core' ? '@signalis/core' : '@signalis/react',
+      collapsed: false,
+    })),
+  ];
+}
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
   title: 'Signalis',
-  description: 'A lightweight library for reactivity',
+  description:
+    'Small, fast, composable reactivity for JavaScript, with first-class React bindings.',
   base: '/signalis/',
+  cleanUrls: true,
+  lastUpdated: true,
+
+  head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/signalis/logo.svg' }],
+    ['meta', { name: 'theme-color', content: '#0f766e' }],
+  ],
 
   themeConfig: {
-    // https://vitepress.dev/reference/default-theme-config
+    logo: '/logo.svg',
+
     nav: [
-      { text: 'Guide', link: '/guide/' },
-      { text: 'Core API', link: '/core/' },
-      { text: 'React', link: '/react/' },
-      { text: 'Examples', link: '/examples/stopwatch' },
+      { text: 'Guide', link: '/guide/', activeMatch: '/guide/' },
+      { text: 'Examples', link: '/examples/', activeMatch: '/examples/' },
+      { text: 'API', link: '/api/', activeMatch: '/api/' },
     ],
 
     sidebar: {
       '/guide/': [
         {
-          text: 'Getting Started',
+          text: 'Getting started',
           items: [
             { text: 'Introduction', link: '/guide/' },
             { text: 'Installation', link: '/guide/installation' },
-            { text: 'Quick Start', link: '/guide/quick-start' },
-            { text: 'Core Concepts', link: '/guide/core-concepts' },
+            { text: 'Quick start', link: '/guide/quick-start' },
           ],
         },
-      ],
-      '/core/': [
         {
-          text: 'Core API',
+          text: 'Understanding Signalis',
           items: [
-            { text: 'Overview', link: '/core/' },
-            { text: 'Signals', link: '/core/signals' },
-            { text: 'Derived', link: '/core/derived' },
-            { text: 'Effects', link: '/core/effects' },
-            { text: 'Error Handling', link: '/core/error-handling' },
-            { text: 'Resources', link: '/core/resources' },
-            { text: 'Stores', link: '/core/stores' },
-            { text: 'Utilities', link: '/core/utilities' },
+            { text: 'Core concepts', link: '/guide/core-concepts' },
+            { text: 'Error handling', link: '/guide/error-handling' },
+            { text: 'Using it with React', link: '/guide/react' },
           ],
         },
       ],
-      '/react/': [
-        {
-          text: 'React Integration',
-          items: [
-            { text: 'Overview', link: '/react/' },
-            { text: 'reactor', link: '/react/reactor' },
-            { text: 'useSignal', link: '/react/use-signal' },
-            { text: 'useDerived', link: '/react/use-derived' },
-            { text: 'useSignalEffect', link: '/react/use-signal-effect' },
-          ],
-        },
-      ],
-      '/examples/': [
-        {
-          text: 'Examples',
-          items: [
-            { text: 'Stopwatch', link: '/examples/stopwatch' },
-            { text: 'Todo List', link: '/examples/todo-list' },
-            { text: 'Async Data', link: '/examples/async-data' },
-            { text: 'Composition', link: '/examples/composition' },
-          ],
-        },
-      ],
+      '/examples/': [{ text: 'Examples', items: [{ text: 'Overview', link: '/examples/' }] }],
+      '/api/': apiSidebar(),
     },
 
     socialLinks: [
@@ -78,37 +90,27 @@ export default defineConfig({
       text: 'Edit this page on GitHub',
     },
 
-    search: {
-      provider: 'local',
-    },
+    search: { provider: 'local' },
+
+    outline: { level: [2, 3] },
 
     footer: {
       message: 'Released under the MIT License.',
-      copyright: 'Copyright © 2025 Chris Freeman',
+      copyright: 'Copyright © 2025-present Chris Freeman',
     },
   },
-
-  lastUpdated: true,
 
   markdown: {
     config(md) {
-      md.use(copyOrDownloadAsMarkdownButtons);
+      // The plugin is typed against a different copy of markdown-it than VitePress ships
+      md.use(copyOrDownloadAsMarkdownButtons as never);
     },
   },
 
-  sitemap: {
-    hostname: 'https://cafreeman.github.io/signalis/',
-  },
+  sitemap: { hostname: 'https://cafreeman.github.io/signalis/' },
 
   vite: {
-    plugins: [
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      llmsPlugin({
-        // Plugin will automatically generate llms.txt and llms-full.txt
-      }) as any,
-    ],
-    ssr: {
-      noExternal: ['vitepress-plugin-llms'],
-    },
+    plugins: [llmsPlugin({}) as never],
+    ssr: { noExternal: ['vitepress-plugin-llms'] },
   },
 });

@@ -273,6 +273,32 @@ export function unwrap<T>(v: any, set = new Set()): T {
   return v;
 }
 
+/**
+ * Create a deeply reactive store from a plain object or array.
+ *
+ * Reading a property through the store subscribes the surrounding effect or derived to just that
+ * property, so a change to one field doesn't disturb readers of another. Nested plain objects and
+ * arrays are wrapped lazily as you read them. There is no `.value`: read properties directly.
+ * Stores can't be assigned to; change them with {@link update}.
+ *
+ * Passing an existing store returns it unchanged, and the object you pass in is the one that gets
+ * wrapped, not a copy.
+ *
+ * @example
+ * ```ts
+ * const store = createStore({ user: { name: 'Ada' }, tags: ['math'] });
+ *
+ * createEffect(() => console.log(store.user.name)); // "Ada"
+ *
+ * update(store, (draft) => {
+ *   draft.user.name = 'Grace'; // effect re-runs
+ *   draft.tags.push('code'); // effect does not
+ * });
+ * ```
+ *
+ * @param v - The initial state.
+ * @returns A reactive proxy of `v`.
+ */
 export function createStore<T extends object>(v: T | Store<T>): Store<T> {
   const unwrapped = unwrap(v);
   return wrap(unwrapped);
