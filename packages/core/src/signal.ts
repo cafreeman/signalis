@@ -25,6 +25,13 @@ export class _Signal<T> {
    */
   _observers: Array<Derived<unknown> | Reaction> | null = null;
 
+  /**
+   * The id of the last computation run that read this signal (see `markDependency`).
+   *
+   * @internal
+   */
+  _readStamp = 0;
+
   constructor(value: T, isEqual: Equality<T> | false = baseEquality) {
     this._value = value;
 

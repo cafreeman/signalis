@@ -57,6 +57,12 @@ class State {
   currentContextIndex = 0;
   // The computation whose reads are being tracked, if any
   runningComputation: ReactiveFunction | null = null;
+  // Hands out run ids: each run of a computation takes the next one into its own `_runId`
+  // (`nextRunId`), and a source records the id of the last run that read it in `_readStamp` (see
+  // `markDependency`). Because the id lives on the computation, restoring the running computation
+  // after a nested run also restores the outer run's id, with nothing extra to save. A plain number
+  // counts safely for far longer than any process runs (2^53)
+  runIdCounter = 0;
   // Reactions waiting to be validated. A reaction's `_isScheduled` flag records whether it's in
   // here, so each one is queued at most once
   scheduledReactions: Array<Reaction> = [];
@@ -95,6 +101,11 @@ export function setRunningComputation(computation: ReactiveFunction | null): voi
   STATE.runningComputation = computation;
 }
 
+// Hand out the id for a new run of a computation (see `runIdCounter`)
+export function nextRunId(): number {
+  return ++STATE.runIdCounter;
+}
+
 export function batchStart(): void {
   STATE.batchCount++;
 }
@@ -112,7 +123,8 @@ export function batchCount(): number {
 }
 
 export function markDependency(v: ReactiveValue): void {
-  if (STATE.suspendedCount > 0) {
+  const computation = STATE.runningComputation;
+  if (computation === null || STATE.suspendedCount > 0) {
     return;
   }
 
@@ -142,20 +154,36 @@ export function markDependency(v: ReactiveValue): void {
    of work possible, so we know how many sources we can re-use between runs and only have to account
    for the sources that have changed.
    **/
-  if (STATE.runningComputation) {
-    if (
-      !STATE.currentContext &&
-      STATE.runningComputation._sources &&
-      STATE.runningComputation._sources[STATE.currentContextIndex] == v
-    ) {
+  if (STATE.currentContext === null) {
+    const sources = computation._sources;
+    if (sources !== null && sources[STATE.currentContextIndex] === v) {
       STATE.currentContextIndex++;
-    } else {
-      if (STATE.currentContext) {
-        STATE.currentContext.push(v);
-      } else {
-        STATE.currentContext = [v];
-      }
+      v._readStamp = computation._runId;
+      return;
     }
+  }
+
+  // A source read earlier in this same run is already recorded, so a repeated read adds nothing:
+  // one edge per source per run. This check has to come before a new context is started, or the second
+  // read, which compared itself with the next previous source above and found a mismatch, would start
+  // a new context on every run. A read that matches the previous run's source at this index is
+  // recorded above without consulting the stamp: if it's a repeat, the previous run recorded the
+  // same duplicate, so advancing past it keeps the sources exactly as they were.
+  //
+  // The stamp holds only the *last* run that read the source, so it deduplicates the common case,
+  // not every case: if a nested computation (a derived read in between, say) reads the same source
+  // between two reads by the outer one, it overwrites the stamp, and the outer computation's second
+  // read records a duplicate. That's harmless, because every path handles duplicate edges: values,
+  // run counts and unlinking are correct either way, and it only costs the extra edge
+  if (v._readStamp === computation._runId) {
+    return;
+  }
+  v._readStamp = computation._runId;
+
+  if (STATE.currentContext) {
+    STATE.currentContext.push(v);
+  } else {
+    STATE.currentContext = [v];
   }
 }
 
