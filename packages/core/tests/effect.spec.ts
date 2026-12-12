@@ -443,7 +443,7 @@ describe('Effect', () => {
       s.value = 2;
 
       // The order isn't specified, so compare them sorted
-      expect([...runs].sort()).toEqual(['a', 'b']);
+      expect(runs.toSorted()).toEqual(['a', 'b']);
     });
   });
 });
