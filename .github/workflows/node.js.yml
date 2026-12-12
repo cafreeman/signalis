@@ -92,3 +92,30 @@ jobs:
 
       - name: Type check
         run: pnpm -r exec tsc --noEmit
+
+  docs:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Node and pnpm versions are pinned in the root `mise.toml`
+      - name: Install tools with mise
+        uses: jdx/mise-action@v2
+        with:
+          install: true
+          cache: true
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Builds the packages (the docs import their types), then checks the code samples in
+      # `docs/snippets` against them and builds the site, which regenerates the API reference
+      - name: Build packages
+        run: pnpm build
+
+      - name: Type check docs
+        run: pnpm --filter @signalis/docs run typecheck
+
+      - name: Build docs
+        run: pnpm docs:build

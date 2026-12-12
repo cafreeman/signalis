@@ -27,6 +27,27 @@ function areInputsEqual(
   return true;
 }
 
+/**
+ * Create a `Derived` that lives as long as the component.
+ *
+ * Reactive reads inside `fn` are tracked automatically. `deps` is only for non-reactive inputs such
+ * as props: when any of them changes, a new derived is created. Read the result with `.value` in a
+ * component wrapped with {@link reactor}.
+ *
+ * @example
+ * ```tsx
+ * const subtotal = createSignal(100);
+ *
+ * const Price = reactor(function Price({ taxRate }: { taxRate: number }) {
+ *   const total = useDerived(() => subtotal.value * (1 + taxRate), [taxRate]);
+ *   return <span>{total.value}</span>;
+ * });
+ * ```
+ *
+ * @param fn - Computes the value.
+ * @param deps - Non-reactive values `fn` closes over. Defaults to none.
+ * @returns The derived value.
+ */
 export function useDerived<T>(fn: () => T, deps: DependencyList = EMPTY): Derived<T> {
   const [state, setState] = useState(() => ({
     derived: createDerived(fn),

@@ -1,0 +1,86 @@
+/* Signalis docs theme: a teal-to-indigo accent over VitePress's default layout. */
+
+:root {
+  --vp-c-brand-1: #0d9488;
+  --vp-c-brand-2: #0f766e;
+  --vp-c-brand-3: #14b8a6;
+  --vp-c-brand-soft: rgba(20, 184, 166, 0.14);
+
+  --vp-font-family-base:
+    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --vp-font-family-mono:
+    ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #14b8a6 10%, #818cf8 90%);
+  --vp-home-hero-image-background-image: linear-gradient(-45deg, #2dd4bf 40%, #818cf8 60%);
+  --vp-home-hero-image-filter: blur(48px);
+
+  --vp-button-brand-bg: #0f766e;
+  --vp-button-brand-hover-bg: #0d9488;
+  --vp-button-brand-active-bg: #115e59;
+  --vp-button-brand-text: #fff;
+}
+
+.dark {
+  --vp-c-brand-1: #2dd4bf;
+  --vp-c-brand-2: #5eead4;
+  --vp-c-brand-3: #14b8a6;
+  --vp-c-brand-soft: rgba(45, 212, 191, 0.16);
+  --vp-button-brand-bg: #14b8a6;
+  --vp-button-brand-hover-bg: #2dd4bf;
+  --vp-button-brand-active-bg: #0d9488;
+  --vp-button-brand-text: #042f2e;
+}
+
+/* Home page */
+.VPHome .VPFeature {
+  border-radius: 14px;
+  transition:
+    border-color 0.2s,
+    transform 0.2s;
+}
+
+.VPHome .VPFeature:hover {
+  border-color: var(--vp-c-brand-1);
+  transform: translateY(-2px);
+}
+
+.VPHero .image-src {
+  max-width: 220px;
+  max-height: 220px;
+}
+
+/* Content */
+.vp-doc h1 {
+  letter-spacing: -0.02em;
+}
+
+.vp-doc h2 {
+  border-top: none;
+  padding-top: 8px;
+  letter-spacing: -0.01em;
+}
+
+.vp-doc div[class*='language-'] {
+  border-radius: 10px;
+}
+
+/* Generated API reference: keep signatures readable */
+.vp-doc h3[id],
+.vp-doc h4[id] {
+  font-family: var(--vp-font-family-mono);
+  font-size: 1rem;
+}
+
+.vp-doc [class*='language-ts'] pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .VPHome .VPFeature {
+    transition: none;
+  }
+}

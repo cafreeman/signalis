@@ -3,63 +3,49 @@ layout: home
 
 hero:
   name: Signalis
-  text: A lightweight library for reactivity
-  tagline: Composable, performant primitives for building reactive programs simply
+  text: Reactivity you can hold in your head
+  tagline: Small, fast, composable primitives for reactive programs, with first-class React bindings.
+  image:
+    src: /logo.svg
+    alt: Signalis
   actions:
     - theme: brand
-      text: Get Started
+      text: Get started
       link: /guide/
     - theme: alt
-      text: View on GitHub
+      text: API reference
+      link: /api/
+    - theme: alt
+      text: GitHub
       link: https://github.com/cafreeman/signalis
 
 features:
   - icon: ⚡
-    title: Lazy Evaluation
-    details: Signals push notifications, derived values pull updates. All parts of the system are kept in sync lazily—changing a signal doesn't trigger computations, it simply tells dependents they'll need to recompute eventually.
-
-  - icon: 🎯
-    title: Highly Composable
-    details: Signals, derived values, effects, resources, and stores. A small set of primitives that work together seamlessly to handle any reactivity scenario.
-
-  - icon: 🪶
-    title: Lightweight & Performant
-    details: Zero dependencies. Smart recomputation minimizes unnecessary work. Derived values are clever about when they actually need to recompute.
-
+    title: Push-pull and lazy
+    details: Writes push cheap "might be stale" marks down the graph. Derived values only recompute when something reads them, and only if a source really changed.
+    link: /guide/core-concepts
+    linkText: How it works
+  - icon: 🧩
+    title: A handful of primitives
+    details: Signals, derived values, effects, resources, and stores compose into anything. Dependencies are tracked automatically, with nothing to subscribe or unsubscribe by hand.
+    link: /api/core/
+    linkText: Core API
+  - icon: 🛡️
+    title: Safe when code throws
+    details: An error in a derived, an effect, or a batch never leaves the graph half-updated. Errors reach the code that asked for the work, or one global handler.
+    link: /guide/error-handling
+    linkText: Error handling
   - icon: ⚛️
-    title: React Integration
-    details: First-class React support with the reactor HOC and hooks that integrate tightly with React's rendering cycle while maintaining signal semantics.
+    title: Made for React
+    details: Wrap a component with reactor and it re-renders when the signals it read change. Concurrent rendering and Strict Mode safe.
+    link: /guide/react
+    linkText: React guide
 ---
 
-## Quick Example
+## A taste
 
-```typescript
-import { createSignal, createDerived, createEffect } from '@signalis/core';
+<<< @/snippets/counter.ts
 
-const count = createSignal(0);
-const doubled = createDerived(() => count.value * 2);
+## Where the docs come from
 
-createEffect(() => {
-  console.log(`Count: ${count.value}, Doubled: ${doubled.value}`);
-});
-// Logs immediately: "Count: 0, Doubled: 0"
-
-count.value = 5; // Logs: "Count: 5, Doubled: 10"
-```
-
-## Three Core Primitives
-
-**Signals** are the foundation—a box around a value that tells other things when it has changed. Read and write via `.value`.
-
-**Derived** values are readonly reactive computations. They're lazy and smart about recomputation, only updating when accessed and when their dependencies actually change.
-
-**Effects** are reactive functions for side effects. They run eagerly (not lazy) and can return cleanup functions for disposal.
-
-## Inspiration
-
-Signalis is influenced by [`@preact/signals`](https://preactjs.com/guide/v10/signals/), [`SolidJS`](https://www.solidjs.com/), and [`reactively`](https://github.com/modderme123/reactively).
-
-## Packages
-
-- **[@signalis/core](https://www.npmjs.com/package/@signalis/core)** - Core reactivity primitives
-- **[@signalis/react](https://www.npmjs.com/package/@signalis/react)** - React integration
+The [API reference](/api/) is generated from the TSDoc comments in the source on every build, so it is always the API that ships. The code samples in the guide and examples are real files that are type-checked against the packages, so they can't drift either.

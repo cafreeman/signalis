@@ -1,31 +1,25 @@
-# Getting Started
+# Introduction
 
-Welcome to Signalis! This guide will help you get up and running with Signalis in just a few minutes.
+Signalis is a small reactivity library, influenced by [`@preact/signals`](https://preactjs.com/guide/v10/signals/), [SolidJS](https://www.solidjs.com/), and [Reactively](https://github.com/modderme123/reactively). It has two packages:
 
-## What is Signalis?
+| Package                                                            | What it is                                                                             |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| [`@signalis/core`](https://www.npmjs.com/package/@signalis/core)   | The reactivity engine, with no dependencies and no framework assumptions.              |
+| [`@signalis/react`](https://www.npmjs.com/package/@signalis/react) | React bindings. It also re-exports all of `@signalis/core`, so one import covers both. |
 
-Signalis is a lightweight library for reactivity influenced by [`@preact/signals`](https://preactjs.com/guide/v10/signals/), [`SolidJS`](https://www.solidjs.com/), and [`reactively`](https://github.com/modderme123/reactively). It aims to expose a small set of highly composable, highly performant primitives for building reactive programs as simply as possible.
+## The primitives
 
-## Key Features
+| Primitive                                                                                                          | Use it for                                                                      |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| [`createSignal`](/api/core/functions/createSignal)                                                                 | A writable value that notifies whatever read it.                                |
+| [`createDerived`](/api/core/functions/createDerived)                                                               | A lazy, cached value computed from other values.                                |
+| [`createEffect`](/api/core/functions/createEffect)                                                                 | A side effect that re-runs when what it read changes.                           |
+| [`createResource`](/api/core/functions/createResource)                                                             | An async value with `loading` and `error` state, optionally driven by a source. |
+| [`createStore`](/api/core/functions/createStore)                                                                   | A deeply reactive object or array, changed through `update`.                    |
+| [`batch`](/api/core/functions/batch), [`untrack`](/api/core/functions/untrack), [`when`](/api/core/functions/when) | Control over when effects run and what they track.                              |
 
-- **Lazy Evaluation**: Derived values only recompute when accessed, not when their dependencies change
-- **Push-Pull Model**: Changes push notifications, reads pull updates for maximum efficiency
-- **Automatic Dependency Tracking**: No manual subscription management needed
-- **Zero Dependencies**: Lightweight and focused
-- **React Integration**: First-class React support with hooks and HOC
+## Where to go next
 
-## Core Primitives
-
-Signalis provides five core reactive primitives:
-
-1. **[Signals](/core/signals)** - Writable reactive values
-2. **[Derived](/core/derived)** - Readonly reactive computed values
-3. **[Effects](/core/effects)** - Reactive side-effect functions
-4. **[Resources](/core/resources)** - Async reactive values
-5. **[Stores](/core/stores)** - Proxy-based fine-grained reactive objects
-
-## Next Steps
-
-- [Install Signalis](/guide/installation)
-- [Quick Start Tutorial](/guide/quick-start)
-- [Learn Core Concepts](/guide/core-concepts)
+1. [Install it](/guide/installation) and run the [quick start](/guide/quick-start).
+2. Read [core concepts](/guide/core-concepts) to learn the model.
+3. Browse the [examples](/examples/) or the generated [API reference](/api/).

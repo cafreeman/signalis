@@ -5,7 +5,7 @@
     "correctness": "error",
     "suspicious": "warn"
   },
-  "ignorePatterns": ["dist/", "docs/.vitepress/", "*.umd.cjs"],
+  "ignorePatterns": ["dist/", "docs/.vitepress/", "docs/api/", "docs/.examples/", "*.umd.cjs"],
   "env": {
     "browser": true,
     "node": true
@@ -18,6 +18,13 @@
     "react/refs": "off"
   },
   "overrides": [
+    {
+      "files": ["docs/snippets/**"],
+      "rules": {
+        "react/react-in-jsx-scope": "off",
+        "no-console": "off"
+      }
+    },
     {
       "files": ["**/tests/**"],
       "rules": {

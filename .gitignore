@@ -11,3 +11,5 @@ packages/core/__scratch.ts
 
 # VitePress cache
 docs/.vitepress/cache/
+docs/api/
+.examples/

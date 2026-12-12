@@ -41,6 +41,27 @@ function isThenable(v: unknown): v is PromiseLike<unknown> {
   );
 }
 
+/**
+ * A lazy, cached, read-only value computed from other signals and deriveds. Create one with
+ * {@link createDerived}.
+ *
+ * @typeParam T - The type of the computed value.
+ * @remarks
+ * A derived computes nothing until its `value` is read, then recomputes only when something it
+ * read has changed. If the function throws, the derived caches the error and rethrows it on each
+ * read until a source changes. A derived that throws a promise (a Suspense-style "not ready yet")
+ * recomputes once that promise settles.
+ *
+ * @example
+ * ```ts
+ * const count = createSignal(2);
+ * const doubled = createDerived(() => count.value * 2);
+ *
+ * doubled.value; // 4
+ * count.value = 5;
+ * doubled.value; // 10
+ * ```
+ */
 // Derived
 //
 // A lazy, cached computation. It computes nothing until its `value` is read, and after that it
@@ -93,6 +114,10 @@ export class Derived<T> {
     // this.logger = createLogger(label);
   }
 
+  /**
+   * The computed value. Reading it subscribes the surrounding computation to this derived, and
+   * recomputes first if a source has changed since the last read.
+   */
   get value(): T {
     markDependency(this);
     // `validate` does nothing for a CLEAN derived, so the common read skips the call. The condition
@@ -328,6 +353,11 @@ export class Derived<T> {
   }
 
   /**
+   * Reset this derived to its freshly-constructed state, unsubscribing it from its sources. It is
+   * not dead afterwards: the next read recomputes it and subscribes it again. Mostly useful for
+   * framework bindings that need to release a derived when a component unmounts.
+   *
+   * @remarks
    * Reset this `Derived` to its freshly-constructed state: unlink it from all
    * of its sources, drop its source list, and mark it dirty. A disposed
    * derived isn't dead, though: because it is lazy, the next time its `value`
@@ -366,6 +396,14 @@ export class Derived<T> {
   }
 }
 
+/**
+ * Create a {@link Derived}: a lazy value computed from other reactive values. Dependencies are
+ * tracked automatically from whatever `fn` reads.
+ *
+ * @param fn - Computes the value. Should be free of side effects.
+ * @param label - An optional name, kept for debugging.
+ * @returns The derived value.
+ */
 export function createDerived<T>(fn: () => T, label?: string): Derived<T> {
   return new Derived(fn, label);
 }
@@ -376,6 +414,11 @@ export function createDerived<T>(fn: () => T, label?: string): Derived<T> {
 //   };
 // }
 
+/**
+ * Type guard that returns `true` when `v` is a {@link Derived}.
+ *
+ * @param v - The value to check.
+ */
 export function isDerived(v: any): v is Derived<unknown> {
   return v.type === DerivedTag;
 }

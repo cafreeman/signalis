@@ -34,8 +34,8 @@
   "author": "Chris Freeman",
   "license": "MIT",
   "devDependencies": {
-    "@rollup/plugin-strip": "^3.0.4",
-    "@types/lodash": "^4.17.25",
+    "@rollup/plugin-strip": "^3.1.0",
+    "@types/lodash": "^4.17.28",
     "lodash": "^4.18.1",
     "p-defer": "^4.0.1"
   }

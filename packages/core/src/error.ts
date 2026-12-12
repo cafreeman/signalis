@@ -3,10 +3,20 @@
  */
 export type ErrorSource = 'effect' | 'when' | 'reaction';
 
+/**
+ * Context passed to an {@link ErrorHandler} alongside the error.
+ */
 export interface ErrorInfo {
+  /** Which construct the error came from. */
   source: ErrorSource;
 }
 
+/**
+ * A function that receives errors thrown by effects that re-ran because a source changed.
+ *
+ * @param error - Whatever was thrown.
+ * @param info - Where the error came from.
+ */
 export type ErrorHandler = (error: unknown, info: ErrorInfo) => void;
 
 let currentHandler: ErrorHandler | null = null;
@@ -16,6 +26,21 @@ let currentHandler: ErrorHandler | null = null;
  * Those effects have no caller to throw to, so the error goes here instead of out of the write that
  * triggered them. Passing `null` removes the handler. Returns a function that restores the handler
  * that was installed before this call.
+ *
+ * Without a handler, such an error is rethrown on a later task so it surfaces as an uncaught error
+ * (through `reportError` where it exists), and the rest of the reactive graph keeps running.
+ *
+ * @example
+ * ```ts
+ * const restore = setErrorHandler((error, { source }) => {
+ *   console.error(`a ${source} threw`, error);
+ * });
+ *
+ * restore(); // put back whatever handler was there before
+ * ```
+ *
+ * @param handler - The handler to install, or `null` to remove it.
+ * @returns A function that restores the previous handler.
  */
 export function setErrorHandler(handler: ErrorHandler | null): () => void {
   const previous = currentHandler;

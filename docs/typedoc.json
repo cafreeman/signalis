@@ -1,0 +1,23 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": ["api-entry/core.ts", "api-entry/react.ts"],
+  "tsconfig": "tsconfig.typedoc.json",
+  "out": "api",
+  "plugin": ["typedoc-plugin-markdown", "typedoc-vitepress-theme"],
+  "readme": "none",
+  "excludeInternal": true,
+  "excludePrivate": true,
+  "excludeExternals": true,
+  "name": "Signalis",
+  "gitRevision": "main",
+  "useCodeBlocks": true,
+  "useHTMLAnchors": false,
+  "excludeNotDocumented": false,
+  "validation": {
+    "notExported": false,
+    "invalidLink": true,
+    "notDocumented": false
+  },
+  "hideBreadcrumbs": true,
+  "hidePageHeader": true
+}
