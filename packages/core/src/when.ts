@@ -11,9 +11,9 @@ export interface WhenOptions {
 }
 
 /**
- * Run `fn` each time `predicate` becomes true after a change to something it reads.
+ * Run `fn` whenever `predicate` evaluates to true.
  *
- * The predicate is evaluated immediately and tracked like an effect. With `{ final: true }` the
+ * The predicate is evaluated immediately and tracked like an effect. Whenever a change makes it re-evaluate, `fn` runs if the result is `true`, so without `final` it runs on every such re-evaluation, not only the first transition to true. With `{ final: true }` the
  * subscription is disposed as soon as it fires, which makes `when` a one-shot "wait until".
  * An error thrown on the first evaluation is thrown from `when`; later ones go to the handler
  * installed with {@link setErrorHandler}.

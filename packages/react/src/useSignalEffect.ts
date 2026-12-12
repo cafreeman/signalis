@@ -13,6 +13,8 @@ import { EMPTY } from './empty.js';
  *
  * @example
  * ```tsx
+ * const count = createSignal(0);
+ *
  * function Title({ prefix }: { prefix: string }) {
  *   useSignalEffect(() => {
  *     document.title = `${prefix}: ${count.value}`;

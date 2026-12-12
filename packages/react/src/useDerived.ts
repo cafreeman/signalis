@@ -36,6 +36,8 @@ function areInputsEqual(
  *
  * @example
  * ```tsx
+ * const subtotal = createSignal(100);
+ *
  * const Price = reactor(function Price({ taxRate }: { taxRate: number }) {
  *   const total = useDerived(() => subtotal.value * (1 + taxRate), [taxRate]);
  *   return <span>{total.value}</span>;

@@ -1,6 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type DefaultTheme } from 'vitepress';
+import { redirectPage, redirects } from './redirects.js';
 import llmsPlugin, { copyOrDownloadAsMarkdownButtons } from 'vitepress-plugin-llms';
 
 // The API reference is generated from the source's doc comments by TypeDoc (`pnpm docs:api`), and
@@ -105,6 +107,14 @@ export default defineConfig({
       // The plugin is typed against a different copy of markdown-it than VitePress ships
       md.use(copyOrDownloadAsMarkdownButtons as never);
     },
+  },
+
+  buildEnd({ outDir, site }) {
+    for (const [from, to] of Object.entries(redirects)) {
+      const file = join(outDir, `${from}.html`);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, redirectPage(`${site.base}${to}`));
+    }
   },
 
   sitemap: { hostname: 'https://cafreeman.github.io/signalis/' },

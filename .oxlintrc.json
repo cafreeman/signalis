@@ -5,7 +5,7 @@
     "correctness": "error",
     "suspicious": "warn"
   },
-  "ignorePatterns": ["dist/", "docs/.vitepress/", "docs/api/", "*.umd.cjs"],
+  "ignorePatterns": ["dist/", "docs/.vitepress/", "docs/api/", "docs/.examples/", "*.umd.cjs"],
   "env": {
     "browser": true,
     "node": true

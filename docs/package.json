@@ -9,7 +9,8 @@
     "dev": "pnpm run api && vitepress dev",
     "build": "pnpm run api && vitepress build",
     "preview": "vitepress preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && pnpm run check:examples",
+    "check:examples": "node scripts/check-examples.mjs"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",

@@ -7,3 +7,4 @@ docs/api
 openspec
 .github/workflows/claude*.yml
 packages/*/CHANGELOG.md
+docs/.examples
